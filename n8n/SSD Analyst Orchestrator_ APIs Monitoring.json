@@ -1,0 +1,486 @@
+{
+  "name": "SSD Analyst Orchestrator: APIs Monitoring",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Kj9y7pGY4GSbLeHj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Kj9y7pGY4GSbLeHj",
+          "cachedResultName": "SSD Analyst: Checkout Flow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        0
+      ],
+      "id": "ba347abd-66f9-4fc9-b182-55b2b4300c67",
+      "name": "Call 'SSD Analyst: Checkout Flow'"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ypkWU1OkrjDkxOe5",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ypkWU1OkrjDkxOe5",
+          "cachedResultName": "SSD Analyst: User Registration Flow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        240
+      ],
+      "id": "a0dbc2bc-09ff-414e-931e-1e7465e504b9",
+      "name": "Call 'SSD Analyst: User Registration Flow'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "974dc403-cdef-49d1-98e7-562f1c4783e4",
+              "name": "chat_input",
+              "value": "bring me the list of endpoints involved in the checkout business flow",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        0
+      ],
+      "id": "deb615a4-3790-4bac-a3bd-395bba2cc2ee",
+      "name": "Set prompt - Checkout"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the string from the sub-flow output\nconst rawString = $input.item.json.output.replace(/\\/+/g, '/');\n\ntry {\n  // 2. Parse the string into a JSON object\n  const parsedData = JSON.parse(rawString);\n\n  // 3. If it's an array, return each object as a separate n8n item\n  if (Array.isArray(parsedData)) {\n    return parsedData.map(item => ({ json: item }));\n  }\n\n  // 4. If it's a single object, return it normally\n  return { json: parsedData };\n\n} catch (error) {\n  // 5. Fallback if the AI returned non-JSON text\n  return { \n    json: { \n      error: \"Failed to parse AI output\", \n      raw: rawString \n    } \n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        0
+      ],
+      "id": "294d8665-2fa6-4ab6-bcf8-3f20c477c326",
+      "name": "result parser - checkout"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get the string from the sub-flow output\nconst rawString = $input.item.json.output.replace(/\\/+/g, '/');\n\ntry {\n  // 2. Parse the string into a JSON object\n  const parsedData = JSON.parse(rawString);\n\n  // 3. If it's an array, return each object as a separate n8n item\n  if (Array.isArray(parsedData)) {\n    return parsedData.map(item => ({ json: item }));\n  }\n\n  // 4. If it's a single object, return it normally\n  return { json: parsedData };\n\n} catch (error) {\n  // 5. Fallback if the AI returned non-JSON text\n  return { \n    json: { \n      error: \"Failed to parse AI output\", \n      raw: rawString \n    } \n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        240
+      ],
+      "id": "0f92d868-4695-463e-bbc1-aaeeb8d8cc07",
+      "name": "result parser - UserReg"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all items from the previous node\nconst items = $input.all();\n\n// 2. Extract and clean the URI from each item\nconst routes = items.map(item => {\n  const uriPart = item.json.endpoint_uri;\n  // Regex to remove 'POST ', 'GET ', etc., and any leading/trailing spaces\n  return uriPart.replace(/^(POST|GET|PUT|DELETE|PATCH)\\s+/i, '').trim();\n});\n\n// 3. Join them into a single string\nreturn {\n  checkout_routes_string: routes.join('|')\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "e052d8b9-714f-4cae-8ed9-497da3663655",
+      "name": "Checkout configs Extractor"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Get all items from the previous node\nconst items = $input.all();\n\n// 2. Extract and clean the URI from each item\nconst routes = items.map(item => {\n  const uriPart = item.json.endpoint_uri;\n  // Regex to remove 'POST ', 'GET ', etc., and any leading/trailing spaces\n  return uriPart.replace(/^(POST|GET|PUT|DELETE|PATCH)\\s+/i, '').trim();\n});\n\n// 3. Join them into a single string\nreturn {\n  checkout_routes_string: routes.join('|')\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        240
+      ],
+      "id": "49e1dc7f-b605-4ba8-8577-326d530737ef",
+      "name": "UserReg configs Extractor"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "business_flow_routes",
+          "mode": "list",
+          "cachedResultName": "business_flow_routes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "flow_name": "checkout",
+            "id": 1,
+            "endpoint_routes": "={{ $json.checkout_routes_string }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "flow_name",
+              "displayName": "flow_name",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "endpoint_routes",
+              "displayName": "endpoint_routes",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "37262319-4c19-4334-9e58-a72ce5757db1",
+      "name": "Upsert Checkout configs",
+      "credentials": {
+        "postgres": {
+          "id": "ex06jItcD0Clhi46",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "business_flow_routes",
+          "mode": "list",
+          "cachedResultName": "business_flow_routes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "flow_name": "user_reg",
+            "id": 2,
+            "endpoint_routes": "={{ $json.checkout_routes_string }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "flow_name",
+              "displayName": "flow_name",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "endpoint_routes",
+              "displayName": "endpoint_routes",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "removed": false
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1168,
+        240
+      ],
+      "id": "1485dd65-a419-4d50-87d3-fed4be7df990",
+      "name": "Upsert UserReg configs",
+      "credentials": {
+        "postgres": {
+          "id": "ex06jItcD0Clhi46",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "974dc403-cdef-49d1-98e7-562f1c4783e4",
+              "name": "chat_input",
+              "value": "bring me the list of endpoints involved in the User Registration business flow",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        240
+      ],
+      "id": "08045bd2-592b-408b-99cf-ac24b1a548b5",
+      "name": "Set prompt - UserReg"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "observability/sync",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        16,
+        112
+      ],
+      "id": "73cfc857-4c67-495c-bb83-43ed69fb2245",
+      "name": "Webhook",
+      "webhookId": "7b09816f-ad16-479b-847f-83767108d72d"
+    }
+  ],
+  "pinData": {
+    "Call 'SSD Analyst: Checkout Flow'": [
+      {
+        "json": {
+          "output": "[{\"endpoint_name\":\"Validate cart\",\"description\":\"Validate items, prices, discounts, and inventory. Called by Checkout Service when Shopper clicks Checkout to validate cart and calculate totals.\",\"endpoint_uri\":\"/api/checkout/validate\",\"business_context\":\"Cart Validation\"},{\"endpoint_name\":\"Authorize payment\",\"description\":\"Send payment details to gateway and receive authorization result. Called after successful cart validation.\",\"endpoint_uri\":\"/api/payments/authorize\",\"business_context\":\"Payment\"},{\"endpoint_name\":\"Create order\",\"description\":\"Persist final order and trigger fulfillment events. Called after successful payment authorization.\",\"endpoint_uri\":\"/api/orders/create\",\"business_context\":\"Order Management\"},{\"endpoint_name\":\"Check order status\",\"description\":\"Retrieve order and fulfillment status. Optional endpoint used after order creation.\",\"endpoint_uri\":\"/api/orders/status\",\"business_context\":\"Order Management\"}]"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Call 'SSD Analyst: User Registration Flow'": [
+      {
+        "json": {
+          "output": "[{\"endpoint_name\":\"Create Account\",\"description\":\"Initialize unique user identity and securely store hashed credentials.\",\"endpoint_uri\":\"/api/auth/register\",\"business_context\":\"User Registration\"},{\"endpoint_name\":\"Initialize Profile\",\"description\":\"Set up user preferences, contact details, and shipping defaults.\",\"endpoint_uri\":\"/api/users/profile\",\"business_context\":\"User Registration\"},{\"endpoint_name\":\"Verify Identity\",\"description\":\"Validate the MFA/OTP token sent to the user and activate the account for login.\",\"endpoint_uri\":\"/api/auth/verify\",\"business_context\":\"User Registration\"},{\"endpoint_name\":\"Check Username Availability\",\"description\":\"Real-time check during registration to prevent username collisions.\",\"endpoint_uri\":\"/api/auth/check-username\",\"business_context\":\"User Registration\"},{\"endpoint_name\":\"Resend Verification Token\",\"description\":\"Resend verification token when verification times out.\",\"endpoint_uri\":\"/api/auth/resend-token\",\"business_context\":\"User Registration\"}]"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Call 'SSD Analyst: Checkout Flow'": {
+      "main": [
+        [
+          {
+            "node": "result parser - checkout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call 'SSD Analyst: User Registration Flow'": {
+      "main": [
+        [
+          {
+            "node": "result parser - UserReg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set prompt - Checkout": {
+      "main": [
+        [
+          {
+            "node": "Call 'SSD Analyst: Checkout Flow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "result parser - checkout": {
+      "main": [
+        [
+          {
+            "node": "Checkout configs Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "result parser - UserReg": {
+      "main": [
+        [
+          {
+            "node": "UserReg configs Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Checkout configs Extractor": {
+      "main": [
+        [
+          {
+            "node": "Upsert Checkout configs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UserReg configs Extractor": {
+      "main": [
+        [
+          {
+            "node": "Upsert UserReg configs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set prompt - UserReg": {
+      "main": [
+        [
+          {
+            "node": "Call 'SSD Analyst: User Registration Flow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Set prompt - Checkout",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Set prompt - UserReg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1ae5680a-78a4-46d3-b9fa-95e2e96e9c60",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f452824a10baec386d3c454735a609969354d7ca25c8e47236cce35e2254b208"
+  },
+  "id": "YF1efVCwI9HTrFH6",
+  "tags": []
+}

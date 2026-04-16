@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # 1. Node.js Backend application (Simulated with a simple Node.js app for demonstration)
+  backend:
+    image: node_backend
+    container_name: node_backend
+    ports:
+      - "3000:3000"
+    networks:
+      - monitor_net
+    restart: always
+
+  # 2. Prometheus (Scraping and Storage)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+      - '--storage.tsdb.retention.time=15d' # Keeps 15 days of data
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-storage:/prometheus
+    networks:
+      - monitor_net
+    restart: always
+
+  # 3. Grafana (Visualization and Alerting)
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      # Provisioning: Automate Datasources & Dashboards
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      # The actual Dashboard JSON files
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards/json
+    networks:
+      - monitor_net
+    restart: always
+
+  # 4. PostgreSQL (Metadata Storage)
+  postgres:
+    image: postgres:16-alpine
+    container_name: observability_metadata_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password123}
+      POSTGRES_DB: ${POSTGRES_DB:-observability_metadata}
+    volumes:
+      - postgres-storage:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - monitor_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d observability_metadata"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+# Persistent storage definitions
+volumes:
+  prometheus-storage:
+    driver: local  
+  grafana-storage:
+    driver: local    
+  postgres-storage:
+    driver: local  
+
+networks:
+  monitoring: # Network bridge for inter-container communication
+    driver: bridge
+  monitor_net: # Network for the n8n communication
+    external: true    
